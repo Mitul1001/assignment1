@@ -1,0 +1,53 @@
+CREATE DATABASE IF NOT EXISTS visitor_slideshow CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE visitor_slideshow;
+
+CREATE TABLE IF NOT EXISTS visitors (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(190) NOT NULL UNIQUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS photos (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  visitor_id BIGINT UNSIGNED NOT NULL,
+  file_name VARCHAR(255) NOT NULL UNIQUE,
+  original_name VARCHAR(255) NOT NULL,
+  mime_type VARCHAR(100) NOT NULL,
+  file_size INT UNSIGNED NOT NULL,
+  status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  approved_at TIMESTAMP NULL DEFAULT NULL,
+  CONSTRAINT fk_photos_visitor FOREIGN KEY (visitor_id) REFERENCES visitors(id) ON DELETE CASCADE,
+  INDEX idx_photo_status_created (status, created_at),
+  INDEX idx_photo_visitor (visitor_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS admin (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(190) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS settings (
+  setting_key VARCHAR(100) PRIMARY KEY,
+  setting_value VARCHAR(255) NOT NULL
+) ENGINE=InnoDB;
+
+INSERT INTO settings (setting_key, setting_value) VALUES ('slide_duration','5')
+ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value);
+
+CREATE TABLE IF NOT EXISTS consent_logs (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  visitor_id BIGINT UNSIGNED NOT NULL,
+  consent_text TEXT NOT NULL,
+  consented_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  ip_address VARCHAR(45) NULL,
+  user_agent VARCHAR(255) NULL,
+  CONSTRAINT fk_consent_visitor FOREIGN KEY (visitor_id) REFERENCES visitors(id) ON DELETE CASCADE,
+  INDEX idx_consent_visitor (visitor_id)
+) ENGINE=InnoDB;
